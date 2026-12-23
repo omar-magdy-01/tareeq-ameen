@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استبيان طريق آمن</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#101a2e;--navy2:#1c2b47;--yellow:#f5b700;--cream:#f5f1e6;--brown:#8a5a00;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+body{background:var(--navy);color:var(--cream);font-family:Cairo,Tahoma,sans-serif;line-height:1.7;min-height:100vh;display:flex;justify-content:center;padding:24px 16px}
+main{width:100%;max-width:640px}
+.road{display:flex;gap:4px;border-bottom:10px solid var(--navy2);padding-bottom:8px;margin-bottom:28px}
+.lamp{flex:1;height:6px;border-radius:6px;background:var(--navy2);transition:.4s}
+.lamp.on{background:var(--yellow);box-shadow:0 8px 18px 3px #f5b70088}
+h1{font-size:2.3rem;font-weight:800;line-height:1.4}
+h2{font-size:1.4rem;font-weight:800;margin-bottom:18px}
+.card{background:var(--cream);color:var(--navy);border-radius:18px;padding:24px 20px}
+fieldset{border:0;padding:0}
+label{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid transparent;border-radius:12px;padding:12px 16px;margin-bottom:10px;cursor:pointer;font-weight:600}
+label:has(:checked){border-color:var(--yellow);background:#fff6d6}
+label:focus-within{outline:3px solid var(--brown)}
+input{accent-color:var(--brown);width:18px;height:18px;flex:none}
+.row{display:flex;justify-content:space-between;gap:12px;margin-top:20px}
+button{font:800 1.05rem Cairo,Tahoma,sans-serif;border:0;border-radius:12px;padding:12px 30px;background:var(--yellow);color:var(--navy);cursor:pointer}
+button.back{background:transparent;color:var(--cream);border:2px solid var(--navy2)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--cream)}
+p{margin:12px 0}
+#msg{color:var(--yellow);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <div class="road" id="road" aria-hidden="true"></div>
+  <div id="app"></div>
+</main>
+<script>
+// ضع هنا رابط Web app من Google Apps Script
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzHBmphcjcjvwVvq0oC7rFdVAuH_Qib6yyTKdDyarMygFf9b8IQD3Oj0wqQTxpUupr9Q/exec";
+
+const Q = [
+ ["أنت في الغالب على الطريق:",["سائق سيارة ملاكي","سائق نقل أو أجرة","راكب","من المشاة"]],
+ ["هل تتحرك على الطرق السريعة بين المحافظات ليلاً؟",["أسبوعياً أو أكثر","شهرياً أو في المناسبات","نادراً","لا أتحرك ليلاً"]],
+ ["هل تعرضت أو شاهدت حادثاً أو موقفاً خطراً بسبب ظلام الطريق؟",["نعم، حادث","نعم، موقف خطر دون حادث","لا","لا أتذكر"]],
+ ["في رأيك، ما أكثر شيء يقلل حوادث الطرق ليلاً؟",["إضاءة الطريق بشكل واضح","إصلاح الأسفلت واللافتات","زيادة الرادارات والالتزام بالسرعة","توعية السائقين والمشاة"],true],
+ ["إلى أي مدى توافق على أن تشارك الشركات في إضاءة الطرق ضمن مسؤوليتها المجتمعية؟",["أوافق بشدة","أوافق","محايد","لا أوافق","لا أوافق بشدة"]],
+ ["بأي طريق يبدأ مشروع «طريق آمن» أولاً؟",["الأكثر حوادث ووفيات","الأكثر زحاماً ومركبات","الأقرب للقرى ومعابر المشاة","الأسهل في توصيل الكهرباء"]],
+ ["من الأفضل أن يمول المشروع؟",["مشاركة بين الشركة والدولة والجهات المانحة","الدولة بالكامل","شركات ومؤسسات المجتمع المدني","رسوم بسيطة على مستخدمي الطريق"]],
+ ["ما مصدر الكهرباء الذي تفضله للإضاءة؟",["طاقة شمسية","شبكة الكهرباء","الاثنان: شمسية للمناطق البعيدة والشبكة للقريبة","لا يفرق، المهم استمرار النور"]],
+ ["ما أكبر مشكلة يمكن أن تعطل المشروع أو توقفه؟",["قلة الصيانة","سرقة الكابلات والأعمدة","تأخر التصاريح الحكومية","ارتفاع التكلفة"]],
+ ["ما أفضل دور لشركة متخصصة في الإضاءة (مثل Triangle Power Solution)؟",["التركيب والصيانة بسعر التكلفة","التبرع بالمال فقط","تدريب فرق محلية على الصيانة","دعم حملات التوعية"]],
+ ["من أنسب جهة تساعد في التوعية والالتزام بجانب الإضاءة؟",["المرور ووزارة النقل","الجامعات والباحثون","المساجد والكنائس والإعلام والجمعيات","شركات التأمين والنقل"]],
+ ["كيف نحكم على نجاح المشروع بعد سنة؟",["انخفاض الحوادث الليلية فعلاً","بقاء أغلب الأعمدة تعمل دون أعطال","إنجاز الكيلومترات المطلوبة في موعدها","إحساس الناس بأمان أكبر أثناء القيادة"]]
+];
+Q.forEach(q=>{ if(q[2]) q[1].sort(()=>Math.random()-.5); });
+
+const app=document.getElementById("app"), road=document.getElementById("road");
+const answers=Array(Q.length).fill("");
+road.innerHTML=Q.map(()=>'<span class="lamp"></span>').join("");
+const light=()=>[...road.children].forEach((l,i)=>l.classList.toggle("on",!!answers[i]));
+
+function start(){
+  app.innerHTML=`<h1>طريق مضيء، رحلة أكثر أماناً</h1>
+  <p>رأيك يساعدنا في تصميم مبادرة «طريق آمن» لإضاءة الطرق الأكثر حوادث في مصر.</p>
+  <p>${Q.length} سؤالاً، إجابة واحدة لكل سؤال، دون طلب اسمك أو أي بيانات شخصية.</p>
+  <button id="go">ابدأ الاستبيان</button>`;
+  document.getElementById("go").onclick=()=>show(0);
+}
+function show(i){
+  const [title,opts]=Q[i], last=i===Q.length-1;
+  app.innerHTML=`<p>سؤال ${i+1} من ${Q.length}</p>
+  <fieldset class="card"><legend hidden>${title}</legend><h2>${title}</h2>
+  ${opts.map(o=>`<label><input type="radio" name="a" value="${o}" ${answers[i]===o?"checked":""}>${o}</label>`).join("")}
+  </fieldset>
+  <p id="msg" role="status"></p>
+  <div class="row"><button class="back" id="back">السابق</button>
+  <button id="next" ${answers[i]?"":"disabled"}>${last?"إرسال إجاباتي":"التالي"}</button></div>`;
+  const next=document.getElementById("next");
+  app.querySelectorAll("input").forEach(r=>r.onchange=()=>{answers[i]=r.value;next.disabled=false;light();});
+  document.getElementById("back").onclick=()=>i?show(i-1):start();
+  next.onclick=()=>last?send():show(i+1);
+}
+async function send(){
+  const next=document.getElementById("next"), msg=document.getElementById("msg");
+  if(!SCRIPT_URL){ msg.textContent="هذه نسخة تجريبية: لم يتم ربط الصفحة بالشيت، فلم تُحفظ الإجابات."; return; }
+  next.disabled=true; msg.textContent="جارٍ الإرسال…";
+  const body=new URLSearchParams();
+  answers.forEach((a,i)=>body.append("q"+(i+1),a));
+  try{
+    const res=await fetch(SCRIPT_URL,{method:"POST",body});
+    if((await res.text()).trim()!=="ok") throw new Error();
+    app.innerHTML="<h1>شكراً لمشاركتك</h1><p>تم تسجيل إجاباتك. قيادة آمنة.</p>";
+  }catch(e){
+    next.disabled=false;
+    msg.textContent="لم يصل تأكيد الإرسال. تأكد من الإنترنت ثم اضغط إرسال مرة أخرى.";
+  }
+}
+start();
+</script>
+</body>
+</html>
